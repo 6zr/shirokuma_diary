@@ -82,11 +82,11 @@ const TODAY = `${year}/${month}/${day}(${shortDayOfWeek})`;
         M.get(`accounts/${config.accountId}/statuses`, {limit: 40})
             .then(response => resolve(response))
             .catch(error => {
-                console.error('Error downloading timeline:', err);
+                console.error('Error downloading timeline:', error);
                 // エラーの詳細を出力
-                if (err.response) {
-                    console.error('Mastodon API Error Status:', err.response.status);
-                    console.error('Mastodon API Error Data:', err.response.data);
+                if (error.response) {
+                    console.error('Mastodon API Error Status:', error.response.status);
+                    console.error('Mastodon API Error Data:', error.response.data);
                 }
                 process.exit(1);
                 reject(error)
