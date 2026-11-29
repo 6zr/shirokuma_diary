@@ -11,6 +11,12 @@ const shirokumaEngineUser = process.env.SHIROKUMA_ENGINE_USER;
 const shirokumaEnginePassword = process.env.SHIROKUMA_ENGINE_PASSWORD;
 const openaiApikey = process.env.OPENAI_APIKEY;
 
+// 実際に使うモデル名をActionsのログに残す
+function pickModel(label, model) {
+    console.log(`${label} model: ${model}`);
+    return model;
+}
+
 // モデル名はボットごとに環境変数(GitHubのvars)で上書きできる。未設定・空文字ならデフォルトを使う
 const DEFAULT_THEME_MODEL = 'gpt-5.4-nano';
 const DEFAULT_INTERPRET_MODEL = 'gpt-5.4-mini';
@@ -275,7 +281,7 @@ function escapeHtml(str) {
     let interpretation = '';
     try {
         const interpretResponse = await client.chat.completions.create({
-            'model': process.env.INTERPRET_MODEL || DEFAULT_INTERPRET_MODEL,
+            'model': pickModel('Interpretation', process.env.INTERPRET_MODEL || DEFAULT_INTERPRET_MODEL),
             'max_completion_tokens': 1024,
             'messages': [
                 {
@@ -307,7 +313,7 @@ function escapeHtml(str) {
         imageSubject = markovText; // フォールバック：抽出失敗時は日記テキストをそのまま使う
         if (config.bearDirname === 'shirokuma_bot') {
             const themeResponse = await client.chat.completions.create({
-                'model': process.env.THEME_MODEL || DEFAULT_THEME_MODEL,
+                'model': pickModel('Theme', process.env.THEME_MODEL || DEFAULT_THEME_MODEL),
                 'max_completion_tokens' : 1024,
                 'messages': [
                     {
@@ -338,7 +344,7 @@ function escapeHtml(str) {
         // --- Step 2: 抽出したテーマで画像生成 ---
         // imagePromptPrefix（絵柄の指定）＋ 抽出したテーマ（主役）を組み合わせてプロンプトを構成
         imageCompletion = await client.images.generate({
-            'model': process.env.IMAGE_MODEL || config.imageModel || 'gpt-image-1-mini',
+            'model': pickModel('Image', process.env.IMAGE_MODEL || config.imageModel || 'gpt-image-1-mini'),
             'prompt': `${config.imagePromptPrefix}\nSubject to draw: ${imageSubject}`,
             size: '1024x1024',
             quality: 'low',

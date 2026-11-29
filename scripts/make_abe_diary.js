@@ -8,6 +8,12 @@ const instanceUrl = process.env.MASTODON_INSTANCE_URL;
 const accessToken = process.env.MASTODON_ACCESS_TOKEN;
 const openaiApikey = process.env.OPENAI_APIKEY;
 
+// 実際に使うモデル名をActionsのログに残す
+function pickModel(label, model) {
+    console.log(`${label} model: ${model}`);
+    return model;
+}
+
 const CONFIG = {
     abe_kuma_bot: {
         accountId: '113773089403594754',
@@ -114,7 +120,7 @@ const TODAY = `${year}/${month}/${day}(${shortDayOfWeek})`;
         `;
 
         const textCompletion = await client.chat.completions.create({
-            'model': process.env.TEXT_MODEL || 'gpt-4o-mini',
+            'model': pickModel('Text', process.env.TEXT_MODEL || 'gpt-4o-mini'),
             'messages': [
                 { 'role': 'system', 'content': 'あなたはプロレス中継の記録員です。' },
                 { 'role': 'user', 'content': prompt }
@@ -157,7 +163,7 @@ const TODAY = `${year}/${month}/${day}(${shortDayOfWeek})`;
     let imageCompletion = null;
     try {
         imageCompletion = await client.images.generate({
-            'model': process.env.IMAGE_MODEL || 'gpt-image-2',
+            'model': pickModel('Image', process.env.IMAGE_MODEL || 'gpt-image-2'),
             'prompt': `${config.imagePromptPrefix}\n\"""\n${bestMatchText || diaryText}\n\"""`,
             size: '1024x1024',
             quality: 'low',

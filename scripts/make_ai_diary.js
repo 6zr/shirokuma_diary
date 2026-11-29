@@ -7,6 +7,12 @@ const instanceUrl = process.env.MASTODON_INSTANCE_URL;
 const accessToken = process.env.MASTODON_ACCESS_TOKEN;
 const openaiApikey = process.env.OPENAI_APIKEY;
 
+// 実際に使うモデル名をActionsのログに残す
+function pickModel(label, model) {
+    console.log(`${label} model: ${model}`);
+    return model;
+}
+
 const CONFIG = {
     shirokuma_ai_bot: {
         accountId: '110084966389366193',
@@ -137,7 +143,7 @@ const TODAY = `${year}/${month}/${day}(${shortDayOfWeek})`;
     const client = new OpenAI({ apiKey: openaiApikey });
 
     const textCompletion = await client.chat.completions.create({
-        'model': process.env.TEXT_MODEL || config.textModel,
+        'model': pickModel('Text', process.env.TEXT_MODEL || config.textModel),
         'max_completion_tokens' : 1024,
         // 'temperature' : 0.9,
         'messages': [{
@@ -157,7 +163,7 @@ const TODAY = `${year}/${month}/${day}(${shortDayOfWeek})`;
     let imageCompletion = null;
     try {
         imageCompletion = await client.images.generate({
-            'model': process.env.IMAGE_MODEL || config.imageModel,
+            'model': pickModel('Image', process.env.IMAGE_MODEL || config.imageModel),
             'prompt': `${config.imagePromptPrefix}\n"""\n${diaryText}\n"""`,
             size: '1024x1024',
             quality: 'low',
