@@ -137,7 +137,7 @@ const TODAY = `${year}/${month}/${day}(${shortDayOfWeek})`;
     const client = new OpenAI({ apiKey: openaiApikey });
 
     const textCompletion = await client.chat.completions.create({
-        'model': config.textModel,
+        'model': process.env.TEXT_MODEL || config.textModel,
         'max_completion_tokens' : 1024,
         // 'temperature' : 0.9,
         'messages': [{
@@ -157,7 +157,7 @@ const TODAY = `${year}/${month}/${day}(${shortDayOfWeek})`;
     let imageCompletion = null;
     try {
         imageCompletion = await client.images.generate({
-            'model': config.imageModel,
+            'model': process.env.IMAGE_MODEL || config.imageModel,
             'prompt': `${config.imagePromptPrefix}\n"""\n${diaryText}\n"""`,
             size: '1024x1024',
             quality: 'low',

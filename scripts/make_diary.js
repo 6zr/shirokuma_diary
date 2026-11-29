@@ -11,6 +11,10 @@ const shirokumaEngineUser = process.env.SHIROKUMA_ENGINE_USER;
 const shirokumaEnginePassword = process.env.SHIROKUMA_ENGINE_PASSWORD;
 const openaiApikey = process.env.OPENAI_APIKEY;
 
+// モデル名はボットごとに環境変数(GitHubのvars)で上書きできる。未設定・空文字ならデフォルトを使う
+const DEFAULT_THEME_MODEL = 'gpt-5.4-nano';
+const DEFAULT_INTERPRET_MODEL = 'gpt-5.4-mini';
+
 const CONFIG = {
     shirokuma_bot: {
         accountId: '898916',
@@ -115,6 +119,14 @@ class Markov {
     }
 }
 // /マルコフ連鎖の実装========================================
+
+function escapeHtml(str) {
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
 
 (async () => {
 
@@ -258,6 +270,35 @@ class Markov {
     console.log(keywords);
 
     const client = new OpenAI({ apiKey: openaiApikey });
+
+    // --- AIによる解釈文：支離滅裂なマルコフ文から「こんなことがあったようです」を読み解く ---
+    let interpretation = '';
+    try {
+        const interpretResponse = await client.chat.completions.create({
+            'model': process.env.INTERPRET_MODEL || DEFAULT_INTERPRET_MODEL,
+            'max_completion_tokens': 1024,
+            'messages': [
+                {
+                    role: 'system',
+                    // 【日本語訳】
+                    // あなたは、支離滅裂な日記を読み解く assistant です。
+                    // 日記はマルコフ連鎖で自動生成されたため、文が意味不明だったりつながっていなかったりします。
+                    // その断片から、その日に実際にあったことを想像し、「〜があったようです」という調子で2〜3文にまとめてください。
+                    // 断片にない出来事を大きく付け足さず、前置きや説明はつけないでください。
+                    content: 'あなたは、支離滅裂な日記を読み解くアシスタントです。日記はマルコフ連鎖で自動生成されたため、文が意味不明だったりつながっていなかったりします。その断片から、その日に実際にあったことを想像し、「〜があったようです」という調子で2〜3文にまとめてください。断片にない出来事を大きく付け足さず、前置きや説明はつけないでください。',
+                },
+                {
+                    role: 'user',
+                    content: `次の日記から、何があった日なのかを読み解いてください。\n\"\"\"\n${markovText}\n\"\"\"`,
+                },
+            ],
+        });
+        interpretation = interpretResponse.choices?.[0]?.message?.content?.trim() || '';
+        console.log(`Interpretation: ${interpretation}`);
+    } catch (error) {
+        console.error(`Interpretation failed for ${config.bearDirname}:`, error.message);
+    }
+
     let imageCompletion = null;
     let imageSubject = ''; // 抽出した絵のテーマ（alt・HTMLコメントに使用）
     try {
@@ -266,7 +307,7 @@ class Markov {
         imageSubject = markovText; // フォールバック：抽出失敗時は日記テキストをそのまま使う
         if (config.bearDirname === 'shirokuma_bot') {
             const themeResponse = await client.chat.completions.create({
-                'model': 'gpt-5.4-nano',
+                'model': process.env.THEME_MODEL || DEFAULT_THEME_MODEL,
                 'max_completion_tokens' : 1024,
                 'messages': [
                     {
@@ -297,7 +338,7 @@ class Markov {
         // --- Step 2: 抽出したテーマで画像生成 ---
         // imagePromptPrefix（絵柄の指定）＋ 抽出したテーマ（主役）を組み合わせてプロンプトを構成
         imageCompletion = await client.images.generate({
-            'model': config.imageModel || 'gpt-image-1-mini',
+            'model': process.env.IMAGE_MODEL || config.imageModel || 'gpt-image-1-mini',
             'prompt': `${config.imagePromptPrefix}\nSubject to draw: ${imageSubject}`,
             size: '1024x1024',
             quality: 'low',
@@ -333,6 +374,15 @@ class Markov {
         <div class="diary-date">${TODAY}</div>
         <div class="diary-text">${diary}</div>
 `;
+
+    if (interpretation) {
+        htmlOutput += `
+        <div class="diary-interpretation">
+            <div class="diary-interpretation-label">AIによる解釈</div>
+            <div class="diary-interpretation-text">${escapeHtml(interpretation)}</div>
+        </div>
+`;
+    }
 
     if (imageCompletion && imageCompletion.data != null && imageCompletion.data.length > 0) {
         const imageFilename = `${dateString}.png`;

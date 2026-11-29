@@ -114,7 +114,7 @@ const TODAY = `${year}/${month}/${day}(${shortDayOfWeek})`;
         `;
 
         const textCompletion = await client.chat.completions.create({
-            'model': 'gpt-4o-mini', 
+            'model': process.env.TEXT_MODEL || 'gpt-4o-mini',
             'messages': [
                 { 'role': 'system', 'content': 'あなたはプロレス中継の記録員です。' },
                 { 'role': 'user', 'content': prompt }
@@ -157,7 +157,7 @@ const TODAY = `${year}/${month}/${day}(${shortDayOfWeek})`;
     let imageCompletion = null;
     try {
         imageCompletion = await client.images.generate({
-            'model':'gpt-image-2',
+            'model': process.env.IMAGE_MODEL || 'gpt-image-2',
             'prompt': `${config.imagePromptPrefix}\n\"""\n${bestMatchText || diaryText}\n\"""`,
             size: '1024x1024',
             quality: 'low',
