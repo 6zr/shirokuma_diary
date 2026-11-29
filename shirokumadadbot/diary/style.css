@@ -78,6 +78,23 @@ h1 {
     margin-bottom: 1.5em;
 }
 
+.page-diary .diary-interpretation {
+    margin-bottom: 1.5em;
+    padding: 0.8em 1em;
+    border-left: 4px solid var(--border);
+    background: var(--content-bg);
+}
+
+.page-diary .diary-interpretation-label {
+    color: var(--comment);
+    font-size: 0.8em;
+    margin-bottom: 0.4em;
+}
+
+.page-diary .diary-interpretation-text {
+    white-space: pre-wrap;
+}
+
 .page-diary .diary-image {
     text-align: center;
     margin-top: 1.5em;
