@@ -17,6 +17,12 @@ function pickModel(label, model) {
     return model;
 }
 
+// 語尾の「ワン」に引っ張られて画像に犬が描かれるのを防ぐため、画像生成に渡す日記からは「ワン」を除去する。
+// 「ワンピース」「ワンルーム」のような語は壊さないよう、後ろにカタカナが続く場合は除去しない。
+function stripWan(text) {
+    return text.replace(/(?:ワン)+(?![ァ-ヶー])/g, '');
+}
+
 // モデル名はボットごとに環境変数(GitHubのvars)で上書きできる。未設定・空文字ならデフォルトを使う
 const DEFAULT_THEME_MODEL = 'gpt-5.4-nano';
 const DEFAULT_INTERPRET_MODEL = 'gpt-5.4-mini';
@@ -48,7 +54,13 @@ const CONFIG = {
         bearDirname: 'shirokumadadbot',
         imageModel: 'gpt-image-1-mini',
         diaryPostfix: '\n\n...ってかんじの日でしたなワン',
-        imagePromptPrefix: '絵日記用に、下記の日記から特徴的な場面を"素人の趣味の油絵"といった雰囲気の絵にしてください。ただし日記の著者の姿と犬は絶対に描かないこと。',
+        // 【日本語訳】
+        // 絵日記用に、下記の日記から印象的な要素をいくつか選び、それらを融合した「ひとつの場面」を描いてください。
+        // 絵が下手な素人が趣味で描いた油絵の雰囲気にすること。パースや比率が少し狂い、筆跡は粗く、色も少し濁っている。上手すぎる絵や整った静物画にしないこと。
+        // コマ割りや複数の絵に分けず、1枚の絵の中に要素を混ぜ合わせ、ごちゃっとしたカオスな雰囲気にして構いません。全要素を盛り込む必要はありません。
+        // 看板や貼り紙など、絵の一部としての文字らしきものは構いませんが、説明文やキャプションのような文字は入れないでください。
+        // 日記の著者の姿と犬は絶対に描かないこと。絵や画面の中に描かれたものを含め、人間の顔は描かないこと。商品やパッケージは実在のブランドではなく架空のデザインにすること。
+        imagePromptPrefix: '絵日記用に、下記の日記から印象的な要素をいくつか選び、それらを融合した「ひとつの場面」を描いてください。絵が下手な素人が趣味で描いた油絵の雰囲気にすること。パースや比率が少し狂い、筆跡は粗く、色も少し濁っている。上手すぎる絵や整った静物画にしないこと。コマ割りや複数の絵に分けず、1枚の絵の中に要素を混ぜ合わせ、ごちゃっとしたカオスな雰囲気にして構いません(全ての要素を盛り込む必要はありません)。看板や貼り紙など、絵の一部としての文字らしきものは構いませんが、説明文やキャプションのような文字は入れないでください。日記の著者の姿と犬は絶対に描かないこと。絵や画面の中に描かれたものを含め、人間の顔は描かないこと。商品やパッケージは実在のブランドではなく架空のデザインにすること。',
     },
     ochisou_bot: {
         accountId: '109289980042219018',
@@ -310,7 +322,7 @@ function escapeHtml(str) {
     try {
         // --- Step 1: 日記から「絵にする主役（テーマ）」を1つだけ抽出する ---
         // とりあえず shirokuma_bot のみ実施。他のボットはこのステップをスキップしてそのまま渡す。
-        imageSubject = markovText; // フォールバック：抽出失敗時は日記テキストをそのまま使う
+        imageSubject = stripWan(markovText); // フォールバック：抽出失敗時は日記テキストをそのまま使う
         if (config.bearDirname === 'shirokuma_bot') {
             const themeResponse = await client.chat.completions.create({
                 'model': pickModel('Theme', process.env.THEME_MODEL || DEFAULT_THEME_MODEL),
@@ -330,7 +342,7 @@ function escapeHtml(str) {
                         role: 'user',
                         // 【日本語訳】
                         // この日記の中から、絵として描くなら一番面白い場面やモノを1つ選んでください。
-                        content: `Pick the ONE most visually interesting subject or scene from this diary entry to draw as a picture:\n"""\n${markovText}\n"""`,
+                        content: `Pick the ONE most visually interesting subject or scene from this diary entry to draw as a picture:\n"""\n${stripWan(markovText)}\n"""`,
                     },
                 ],
             });
