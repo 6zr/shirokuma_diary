@@ -74,6 +74,7 @@ jobs:
           SHIROKUMA_ENGINE_PASSWORD: ${{ secrets.SHIROKUMA_ENGINE_PASSWORD }}
           OPENAI_APIKEY: ${{ secrets.OPENAI_APIKEY }}
           BEAR_NAME: 'shirokumadadbot'
+          THEME_MODEL: ${{ vars.SHIROKUMADADBOT_THEME_MODEL }}
           INTERPRET_MODEL: ${{ vars.SHIROKUMADADBOT_INTERPRET_MODEL }}
           IMAGE_MODEL: ${{ vars.SHIROKUMADADBOT_IMAGE_MODEL }}
           # 自動実行(schedule)時は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。手動指定時のみその日付が入ります。

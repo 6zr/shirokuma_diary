@@ -27,33 +27,47 @@ function stripWan(text) {
 const DEFAULT_THEME_MODEL = 'gpt-5.4-nano';
 const DEFAULT_INTERPRET_MODEL = 'gpt-5.4-mini';
 
+// 絵にする題材を日記から絞り込むためのプロンプト。config.themeMode で選ぶ。
+//  single  : 一番面白いモチーフを1つだけ選ぶ
+//  elements: 絵にして面白い具体的なモノや情景を2〜3個選ぶ(日記が長くて要素が多いと、画像が詰め込みすぎになるため)
+const THEME_PROMPTS = {
+    single: {
+        system: 'あなたは、日記の内容から絵日記に描く一番面白いモチーフを選ぶアシスタントです。日本語の短い名詞句(20文字以内)で1つだけ答えてください。説明は不要で、文末の句読点もつけないでください。日記はマルコフ連鎖で自動生成されたため、文が意味不明なことがあります。それでも、絵として描けそうな具体的な名詞や情景を最大限探してください。',
+        user: (diary) => `次の日記の中から、絵として描くなら一番面白い場面やモノを1つだけ選んでください。\n\"\"\"\n${diary}\n\"\"\"`,
+    },
+    elements: {
+        system: 'あなたは、日記から絵日記に描く題材を選ぶアシスタントです。日記はマルコフ連鎖で自動生成されたため、文が意味不明なことがあります。その中から、絵にして面白い具体的なモノや情景を2〜3個だけ選び、読点でつないで短く(全体で40文字以内)答えてください。説明は不要です。日記の文章をそのまま写さず、名詞を中心に選んでください。商品名・ブランド名・人名などの固有名詞は、一般的な呼び方に言い換えてください。',
+        user: (diary) => `次の日記から、絵にする題材を選んでください。\n\"\"\"\n${diary}\n\"\"\"`,
+    },
+};
+
 const CONFIG = {
     shirokuma_bot: {
         accountId: '898916',
         bearId: '1',
         bearDirname: 'shirokuma_bot',
+        themeMode: 'single',
         imageModel: 'gpt-image-2',
         diaryPostfix: '\n\n...ってかんじの日だったワン',
-        // 【日本語で書いたプロンプト】
-        // 白い画用紙に、3歳の幼児がクレヨンで描いた絵。幼児は日記のモチーフを一生懸命描こうとしているが、手先がまだ不器用で、線は震えて形も大きく崩れている。
-        // 何を描いたのか一目では分かりにくいくらい、いびつで構わない。線の太さや塗り方もむらだらけで、クレヨンは輪郭をはみ出し、白い塗り残しとざらざらした質感がある。
-        // モチーフが紙の中で偏ったり、大きさのバランスがちぐはぐでもよい。背景に意味のない落書きはせず、モチーフだけに集中すること。
-        // 文字を書く場合は、幼児が書いたような下手な字だけにすること。犬と人間は描かないこと。整った輪郭線、きれいな塗り、対称的な形は避けること。
         imagePromptPrefix: '白い画用紙に、3歳の幼児がクレヨンで描いた絵。幼児は日記のモチーフを一生懸命描こうとしているが、手先がまだ不器用で、線は震えて形も大きく崩れている。何を描いたのか一目では分かりにくいくらい、いびつで構わない。線の太さや塗り方もむらだらけで、クレヨンは輪郭をはみ出し、白い塗り残しとざらざらした質感がある。モチーフが紙の中で偏ったり、大きさのバランスがちぐはぐでもよい。背景に意味のない落書きはせず、モチーフだけに集中すること。文字を書く場合は、幼児が書いたような下手な字だけにすること。犬と人間は描かないこと。整った輪郭線、きれいな塗り、対称的な形は避けること。',
     },
     shirokumadadbot: {
         accountId: '899678',
         bearId: '2',
         bearDirname: 'shirokumadadbot',
+        themeMode: 'elements',
         imageModel: 'gpt-image-1-mini',
         diaryPostfix: '\n\n...ってかんじの日でしたなワン',
-        // 【日本語訳】
-        // 絵日記用に、下記の日記から印象的な要素をいくつか選び、それらを融合した「ひとつの場面」を描いてください。
-        // 絵が下手な素人が趣味で描いた油絵の雰囲気にすること。パースや比率が少し狂い、筆跡は粗く、色も少し濁っている。上手すぎる絵や整った静物画にしないこと。
-        // コマ割りや複数の絵に分けず、ひとつの視点から見たひとつの空間として描き、すべての要素が同じ遠近感で同居していること。空間が不自然になってもよく、ごちゃっとしたカオスな雰囲気にして構いません。全要素を盛り込む必要はありません。
-        // 看板や貼り紙など、絵の一部としての文字らしきものは構いませんが、説明文やキャプションのような文字は入れないでください。
-        // 日記の著者の姿と犬は絶対に描かないこと。絵や画面の中に描かれたものを含め、人間の顔は描かないこと。商品やパッケージは実在のブランドではなく架空のデザインにすること。
-        imagePromptPrefix: '絵日記用に、下記の日記から印象的な要素をいくつか選び、それらを融合した「ひとつの場面」を描いてください。絵が下手な素人が趣味で描いた油絵の雰囲気にすること。パースや比率が少し狂い、筆跡は粗く、色も少し濁っている。上手すぎる絵や整った静物画にしないこと。コマ割りや複数の絵に分けず、ひとつの視点から見たひとつの空間として描き、すべての要素が同じ遠近感で同居していること。空間が不自然になってもよく、ごちゃっとしたカオスな雰囲気にして構いません(全ての要素を盛り込む必要はありません)。看板や貼り紙など、絵の一部としての文字らしきものは構いませんが、説明文やキャプションのような文字は入れないでください。日記の著者の姿と犬は絶対に描かないこと。絵や画面の中に描かれたものを含め、人間の顔は描かないこと。商品やパッケージは実在のブランドではなく架空のデザインにすること。',
+        imagePromptPrefix: [
+            '絵日記用に、下記のモチーフから印象的な要素をいくつか選び、それらを融合した「ひとつの場面」を描いてください。',
+            '絵が下手な素人が趣味で描いた油絵の雰囲気にすること。パースや比率が少し狂い、筆跡は粗く、色も少し濁っている。上手すぎる絵や整った静物画にしないこと。',
+            'コマ割りや複数の絵に分けず、ひとつの視点から見たひとつの空間として描き、すべての要素が同じ遠近感で同居していること。空間が不自然になってもよく、ごちゃっとしたカオスな雰囲気にして構いません(全ての要素を盛り込む必要はありません)。',
+            '絵の中に文字を入れる場合は、看板や貼り紙などに短い単語を1〜2個までにし、日記の文章をそのまま書き写さないこと。説明文やキャプションのような文字は入れないでください。',
+            '日記の著者の姿と犬は絶対に描かないこと。絵や画面の中に描かれたものを含め、人間の顔は描かないこと。商品やパッケージは実在のブランドではなく架空のデザインにすること。',
+            '絵の具を厚く盛り、筆とパレットナイフの跡がはっきり残ること。キャンバスの布目も見えること。細部は描き込まず、筆跡の大きな塊で表すこと。色は、絵の具を混ぜすぎて少し濁った、落ち着いた色合いにすること。',
+            '筆のストロークの長さや向きはバラバラで、長い一筆も短いちょん付けも混ざり、均一なタッチの繰り返しにしないこと。下地や塗り残しが所々に見え、途中で諦めたような粗い部分もあり、完成度は低くてよい。一部だけ丁寧に描き込み、他は雑に済ませたような、密度のムラがあること。',
+            '描き手は、休日にだけ描く日曜画家で、構図を決める前に描き始めてしまい、画面の端の方は雑に塗って終わらせた。',
+        ].join(''),
     },
     ochisou_bot: {
         accountId: '109289980042219018',
@@ -291,11 +305,6 @@ function escapeHtml(str) {
             'messages': [
                 {
                     role: 'system',
-                    // 【日本語訳】
-                    // あなたは、支離滅裂な日記を読み解く assistant です。
-                    // 日記はマルコフ連鎖で自動生成されたため、文が意味不明だったりつながっていなかったりします。
-                    // その断片から、その日に実際にあったことを想像し、「〜があったようです」という調子で2〜3文にまとめてください。
-                    // 断片にない出来事を大きく付け足さず、前置きや説明はつけないでください。
                     content: 'あなたは、支離滅裂な日記を読み解くアシスタントです。日記はマルコフ連鎖で自動生成されたため、文が意味不明だったりつながっていなかったりします。その断片から、その日に実際にあったことを想像し、「〜があったようです」という調子で2〜3文にまとめてください。断片にない出来事を大きく付け足さず、前置きや説明はつけないでください。',
                 },
                 {
@@ -313,28 +322,28 @@ function escapeHtml(str) {
     let imageCompletion = null;
     let imageSubject = ''; // 抽出した絵のテーマ（alt・HTMLコメントに使用）
     try {
-        // --- Step 1: 日記から「絵にする主役（テーマ）」を1つだけ抽出する ---
-        // とりあえず shirokuma_bot のみ実施。他のボットはこのステップをスキップしてそのまま渡す。
+        // --- Step 1: 日記から「絵にする題材（テーマ）」を抽出する ---
+        // config.themeMode が指定されたボットのみ実施。それ以外のボットはこのステップをスキップして日記をそのまま渡す。
         imageSubject = stripWan(markovText); // フォールバック：抽出失敗時は日記テキストをそのまま使う
-        if (config.bearDirname === 'shirokuma_bot') {
-            const themeResponse = await client.chat.completions.create({
-                'model': pickModel('Theme', process.env.THEME_MODEL || DEFAULT_THEME_MODEL),
-                'max_completion_tokens' : 1024,
-                'messages': [
-                    {
-                        role: 'system',
-                        content: 'あなたは、日記の内容から絵日記に描く一番面白いモチーフを選ぶアシスタントです。日本語の短い名詞句(20文字以内)で1つだけ答えてください。説明は不要で、文末の句読点もつけないでください。日記はマルコフ連鎖で自動生成されたため、文が意味不明なことがあります。それでも、絵として描けそうな具体的な名詞や情景を最大限探してください。',
-                    },
-                    {
-                        role: 'user',
-                        content: `次の日記の中から、絵として描くなら一番面白い場面やモノを1つだけ選んでください。\n\"\"\"\n${stripWan(markovText)}\n\"\"\"`,
-                    },
-                ],
-            });
-            const extracted = themeResponse.choices?.[0]?.message?.content?.trim();
-            if (extracted) {
-                imageSubject = extracted;
-                console.log(`Image subject extracted: "${imageSubject}"`);
+        if (config.themeMode) {
+            // 題材の抽出に失敗(モデル名の誤りなど)しても、画像生成そのものは続けたいので、ここだけ別にcatchする
+            try {
+                const themePrompt = THEME_PROMPTS[config.themeMode];
+                const themeResponse = await client.chat.completions.create({
+                    'model': pickModel('Theme', process.env.THEME_MODEL || DEFAULT_THEME_MODEL),
+                    'max_completion_tokens' : 1024,
+                    'messages': [
+                        { role: 'system', content: themePrompt.system },
+                        { role: 'user', content: themePrompt.user(stripWan(markovText)) },
+                    ],
+                });
+                const extracted = themeResponse.choices?.[0]?.message?.content?.trim();
+                if (extracted) {
+                    imageSubject = extracted;
+                    console.log(`Image subject extracted: "${imageSubject}"`);
+                }
+            } catch (error) {
+                console.error(`Theme extraction failed for ${config.bearDirname}, using the diary text as is:`, error.message);
             }
         }
 
@@ -392,9 +401,9 @@ function escapeHtml(str) {
         const imageOutputPath = path.join(diaryOutputDir, imageFilename);
         fs.writeFileSync(imageOutputPath, imageCompletion.data[0]['b64_json'], { encoding: "base64" });
         htmlOutput += `
-        <!-- image-subject: ${imageSubject} -->
+        <!-- image-subject: ${imageSubject.replace(/--/g, '- -')} -->
         <div class="diary-image">
-            <img width="360px" src="${imageFilename}" alt="${imageSubject}">
+            <img width="360px" src="${imageFilename}" alt="${escapeHtml(imageSubject)}">
         </div>
     `;
     } else {
