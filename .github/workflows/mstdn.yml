@@ -1,11 +1,8 @@
 name: Generate Shirokuma Diary
 
 on:
-  schedule:
-    # 毎日11時7分(UTC)に実行
-    # 日本時間(JST)ではUTC+9なので20時07分
-    # 遅延対策のため少し早めの時間に設定
-    - cron: '7 11 * * *'
+  # 定期実行は自前サーバーの定期バッチから workflow_dispatch API で起動する
+  # (GitHub Actions の schedule が不安定なため)
   workflow_dispatch:
     inputs:
       bot_name:
@@ -61,7 +58,7 @@ jobs:
           THEME_MODEL: ${{ vars.SHIROKUMA_BOT_THEME_MODEL }}
           INTERPRET_MODEL: ${{ vars.SHIROKUMA_BOT_INTERPRET_MODEL }}
           IMAGE_MODEL: ${{ vars.SHIROKUMA_BOT_IMAGE_MODEL }}
-          # 自動実行(schedule)時は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。手動指定時のみその日付が入ります。
+          # inputs未指定(サーバーからの定期起動など)の場合は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。日付を指定して起動した時のみその日付が入ります。
           DIARY_DATE: ${{ github.event.inputs.diary_date }}
         run: node scripts/make_diary.js
 
@@ -77,7 +74,7 @@ jobs:
           THEME_MODEL: ${{ vars.SHIROKUMADADBOT_THEME_MODEL }}
           INTERPRET_MODEL: ${{ vars.SHIROKUMADADBOT_INTERPRET_MODEL }}
           IMAGE_MODEL: ${{ vars.SHIROKUMADADBOT_IMAGE_MODEL }}
-          # 自動実行(schedule)時は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。手動指定時のみその日付が入ります。
+          # inputs未指定(サーバーからの定期起動など)の場合は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。日付を指定して起動した時のみその日付が入ります。
           DIARY_DATE: ${{ github.event.inputs.diary_date }}
         run: node scripts/make_diary.js
 
@@ -90,7 +87,7 @@ jobs:
           BEAR_NAME: 'shirokuma_ai_bot'
           TEXT_MODEL: ${{ vars.SHIROKUMA_AI_BOT_TEXT_MODEL }}
           IMAGE_MODEL: ${{ vars.SHIROKUMA_AI_BOT_IMAGE_MODEL }}
-          # 自動実行(schedule)時は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。手動指定時のみその日付が入ります。
+          # inputs未指定(サーバーからの定期起動など)の場合は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。日付を指定して起動した時のみその日付が入ります。
           DIARY_DATE: ${{ github.event.inputs.diary_date }}
         run: node scripts/make_ai_diary.js
 
@@ -103,7 +100,7 @@ jobs:
           BEAR_NAME: 'goosan_bot'
           TEXT_MODEL: ${{ vars.GOOSAN_BOT_TEXT_MODEL }}
           IMAGE_MODEL: ${{ vars.GOOSAN_BOT_IMAGE_MODEL }}
-          # 自動実行(schedule)時は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。手動指定時のみその日付が入ります。
+          # inputs未指定(サーバーからの定期起動など)の場合は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。日付を指定して起動した時のみその日付が入ります。
           DIARY_DATE: ${{ github.event.inputs.diary_date }}
         run: node scripts/make_ai_diary.js
 
@@ -116,7 +113,7 @@ jobs:
           BEAR_NAME: 'shirokuma_neo_bot'
           TEXT_MODEL: ${{ vars.SHIROKUMA_NEO_BOT_TEXT_MODEL }}
           IMAGE_MODEL: ${{ vars.SHIROKUMA_NEO_BOT_IMAGE_MODEL }}
-          # 自動実行(schedule)時は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。手動指定時のみその日付が入ります。
+          # inputs未指定(サーバーからの定期起動など)の場合は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。日付を指定して起動した時のみその日付が入ります。
           DIARY_DATE: ${{ github.event.inputs.diary_date }}
         run: node scripts/make_ai_diary.js
 
@@ -131,7 +128,7 @@ jobs:
           BEAR_NAME: 'abe_kuma_bot'
           TEXT_MODEL: ${{ vars.ABE_KUMA_BOT_TEXT_MODEL }}
           IMAGE_MODEL: ${{ vars.ABE_KUMA_BOT_IMAGE_MODEL }}
-          # 自動実行(schedule)時は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。手動指定時のみその日付が入ります。
+          # inputs未指定(サーバーからの定期起動など)の場合は空文字""となりスクリプト側の自動判定(8時前なら前日)が動きます。日付を指定して起動した時のみその日付が入ります。
           DIARY_DATE: ${{ github.event.inputs.diary_date }}
         run: node scripts/make_abe_diary.js
 
